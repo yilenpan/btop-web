@@ -1,0 +1,538 @@
+:root {
+  --bg: #0a0a0a;
+  --fg: #cccccc;
+  --title: #eeeeee;
+  --hi-fg: #b54040;
+  --selected-bg: #6a2f2f;
+  --selected-fg: #eeeeee;
+  --inactive: #404040;
+  --graph-text: #606060;
+  --meter-bg: #404040;
+  --proc-misc: #0de756;
+  --divider: #303030;
+
+  --cpu-box: #556d59;
+  --mem-box: #6c6c4b;
+  --net-box: #5c588d;
+  --proc-box: #805252;
+
+  --font: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'SF Mono', 'Consolas', 'Liberation Mono', monospace;
+  --font-size: 12px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: var(--font-size);
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Dashboard Grid */
+#dashboard {
+  display: grid;
+  grid-template-areas:
+    "cpu cpu"
+    "mem net"
+    "proc proc";
+  grid-template-columns: 45% 55%;
+  grid-template-rows: 32% 35% 33%;
+  height: 100vh;
+  width: 100vw;
+  padding: 2px;
+  gap: 2px;
+}
+
+#cpu-box  { grid-area: cpu; }
+#mem-box  { grid-area: mem; }
+#net-box  { grid-area: net; }
+#proc-box { grid-area: proc; }
+
+/* Box Styling */
+.box {
+  border: 1px solid;
+  border-radius: 6px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+#cpu-box  { border-color: var(--cpu-box); }
+#mem-box  { border-color: var(--mem-box); }
+#net-box  { border-color: var(--net-box); }
+#proc-box { border-color: var(--proc-box); }
+
+.box-title {
+  position: absolute;
+  top: -1px;
+  left: 12px;
+  background: var(--bg);
+  padding: 0 6px;
+  font-weight: bold;
+  color: var(--title);
+  z-index: 2;
+  font-size: 11px;
+  line-height: 1;
+  transform: translateY(-50%);
+  letter-spacing: 0.5px;
+}
+
+.box-title .key {
+  color: var(--hi-fg);
+  font-size: 9px;
+  vertical-align: super;
+  margin-right: 2px;
+}
+
+.box-content {
+  padding: 6px 8px 4px;
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Canvas */
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+/* Dim text */
+.dim-text { color: var(--graph-text); }
+
+/* Stat labels & values */
+.stat-label {
+  color: var(--graph-text);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.stat-value {
+  color: var(--fg);
+  font-size: 11px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== CPU BOX ===== */
+.cpu-graph-area {
+  flex: 1.2;
+  position: relative;
+  min-width: 0;
+  margin-right: 8px;
+}
+
+.graph-overlay {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.graph-label {
+  color: var(--graph-text);
+  font-size: 10px;
+}
+
+.cpu-info-area {
+  flex: 0.8;
+  display: flex;
+  flex-direction: column;
+  min-width: 130px;
+  max-width: 280px;
+  overflow: hidden;
+}
+
+.cpu-header {
+  margin-bottom: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+}
+
+.cpu-summary {
+  display: flex;
+  align-items: center;
+  margin-bottom: 4px;
+  gap: 4px;
+}
+
+.core-grid {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  gap: 1px 12px;
+  overflow: hidden;
+  align-content: flex-start;
+}
+
+.core-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  height: 14px;
+}
+
+.core-label {
+  color: var(--graph-text);
+  width: 18px;
+  text-align: right;
+  font-size: 10px;
+}
+
+.core-meter {
+  flex: 1;
+  height: 8px;
+  background: var(--meter-bg);
+  border-radius: 1px;
+  overflow: hidden;
+  min-width: 40px;
+}
+
+.core-meter-fill {
+  height: 100%;
+  transition: width 0.5s ease;
+  border-radius: 1px;
+}
+
+.core-pct {
+  width: 30px;
+  text-align: right;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.core-temp {
+  width: 32px;
+  text-align: right;
+  font-size: 10px;
+}
+
+.cpu-footer {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 2px;
+}
+
+/* ===== MEMORY BOX ===== */
+.mem-content {
+  gap: 8px;
+}
+
+.mem-left {
+  flex: 0.6;
+  min-width: 0;
+}
+
+.mem-right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.mem-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.stat-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 16px;
+}
+
+.stat-row .stat-label {
+  width: 44px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.stat-row .stat-value {
+  width: 60px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.used-label   { color: #d9626d !important; }
+.free-label   { color: #b5e685 !important; }
+.cached-label { color: #74e6fc !important; }
+.available-label { color: #ffd77a !important; }
+
+/* Meters */
+.meter {
+  flex: 1;
+  height: 10px;
+  background: var(--meter-bg);
+  border-radius: 1px;
+  overflow: hidden;
+  min-width: 30px;
+}
+
+.meter-fill {
+  height: 100%;
+  transition: width 0.5s ease;
+  border-radius: 1px;
+}
+
+.used-meter     { background: linear-gradient(to right, #592b26, #d9626d, #ff4769); }
+.free-meter     { background: linear-gradient(to right, #384f21, #b5e685, #dcff85); }
+.cached-meter   { background: linear-gradient(to right, #163350, #74e6fc, #26c5ff); }
+.available-meter { background: linear-gradient(to right, #4e3f0e, #ffd77a, #ffb814); }
+.swap-meter     { background: linear-gradient(to right, #592b26, #d9626d, #ff4769); }
+
+.divider {
+  height: 1px;
+  background: var(--divider);
+  margin: 4px 0;
+}
+
+.disk-header {
+  margin-bottom: 2px;
+}
+
+.disk-section {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--inactive) transparent;
+}
+
+.disk-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 16px;
+  font-size: 11px;
+}
+
+.disk-mount {
+  color: var(--fg);
+  width: 50px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.disk-meter {
+  flex: 1;
+  height: 8px;
+  background: var(--meter-bg);
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+.disk-meter-fill {
+  height: 100%;
+  border-radius: 1px;
+  transition: width 0.5s ease;
+}
+
+.disk-pct {
+  color: var(--graph-text);
+  width: 28px;
+  text-align: right;
+  font-size: 10px;
+}
+
+.disk-size {
+  color: var(--graph-text);
+  width: 48px;
+  text-align: right;
+  font-size: 10px;
+}
+
+/* ===== NETWORK BOX ===== */
+.net-content {
+  flex-direction: column;
+  gap: 2px;
+}
+
+.net-section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.net-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  margin-bottom: 2px;
+  height: 16px;
+}
+
+.dl-arrow { color: #b0a9de; font-size: 13px; }
+.ul-arrow { color: #dcafde; font-size: 13px; }
+
+.net-total { margin-left: auto; font-size: 10px; }
+
+.net-divider {
+  height: 1px;
+  background: var(--divider);
+  margin: 2px 0;
+  flex-shrink: 0;
+}
+
+.net-footer {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  padding-top: 2px;
+}
+
+/* ===== PROCESS BOX ===== */
+#proc-box {
+  display: flex;
+  flex-direction: column;
+}
+
+.proc-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 2px;
+  flex-shrink: 0;
+}
+
+.proc-filter-area {
+  flex: 1;
+}
+
+#proc-filter {
+  background: transparent;
+  border: 1px solid var(--divider);
+  border-radius: 3px;
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: 11px;
+  padding: 2px 6px;
+  width: 100%;
+  max-width: 200px;
+  outline: none;
+}
+
+#proc-filter:focus {
+  border-color: var(--proc-box);
+}
+
+.proc-sort-controls {
+  display: flex;
+  gap: 2px;
+}
+
+.sort-btn {
+  background: transparent;
+  border: 1px solid var(--divider);
+  border-radius: 3px;
+  color: var(--graph-text);
+  font-family: var(--font);
+  font-size: 10px;
+  padding: 1px 6px;
+  cursor: pointer;
+}
+
+.sort-btn:hover { border-color: var(--proc-box); color: var(--fg); }
+.sort-btn.active { background: var(--selected-bg); color: var(--selected-fg); border-color: var(--proc-box); }
+
+.proc-columns {
+  display: grid;
+  grid-template-columns: 52px 1fr 32px 56px 50px 50px;
+  padding: 1px 8px;
+  font-size: 10px;
+  color: var(--graph-text);
+  border-bottom: 1px solid var(--divider);
+  flex-shrink: 0;
+}
+
+.proc-table {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--inactive) transparent;
+  padding: 0 8px;
+}
+
+.proc-row {
+  display: grid;
+  grid-template-columns: 52px 1fr 32px 56px 50px 50px;
+  padding: 0px 0;
+  font-size: 11px;
+  line-height: 17px;
+  cursor: default;
+  border-radius: 2px;
+}
+
+.proc-row:hover {
+  background: var(--divider);
+}
+
+.proc-row .col-pid {
+  color: var(--graph-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.proc-row .col-name {
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.proc-row .col-threads {
+  color: var(--graph-text);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.proc-row .col-user {
+  color: var(--graph-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.proc-row .col-mem {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.proc-row .col-cpu {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--inactive);
+  border-radius: 2px;
+}

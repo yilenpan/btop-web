@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>btop — System Monitor</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="dashboard">
+    <!-- CPU Box -->
+    <div id="cpu-box" class="box">
+      <div class="box-title"><span class="key">1</span>CPU</div>
+      <div class="box-content">
+        <div class="cpu-graph-area">
+          <canvas id="cpu-graph"></canvas>
+          <div class="graph-overlay">
+            <span id="cpu-graph-label" class="graph-label"></span>
+          </div>
+        </div>
+        <div class="cpu-info-area">
+          <div class="cpu-header">
+            <span id="cpu-model" class="dim-text"></span>
+          </div>
+          <div class="cpu-summary">
+            <span class="stat-label">Usage:</span>
+            <span id="cpu-total-pct" class="stat-value">0%</span>
+            <span class="stat-label" style="margin-left:8px">Freq:</span>
+            <span id="cpu-freq" class="stat-value">0 MHz</span>
+          </div>
+          <div id="cpu-cores" class="core-grid"></div>
+          <div class="cpu-footer">
+            <span class="stat-label">up</span>
+            <span id="cpu-uptime" class="stat-value dim-text">0d 0h 0m</span>
+            <span id="cpu-temp" class="stat-value" style="margin-left:auto"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Memory Box -->
+    <div id="mem-box" class="box">
+      <div class="box-title"><span class="key">2</span>MEM</div>
+      <div class="box-content mem-content">
+        <div class="mem-left">
+          <canvas id="mem-graph"></canvas>
+        </div>
+        <div class="mem-right">
+          <div class="mem-stats">
+            <div class="stat-row">
+              <span class="stat-label" style="color:var(--title)">Total:</span>
+              <span id="mem-total" class="stat-value">0 B</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label used-label">Used:</span>
+              <div class="meter"><div class="meter-fill used-meter" id="meter-used"></div></div>
+              <span id="mem-used" class="stat-value">0 B</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label free-label">Free:</span>
+              <div class="meter"><div class="meter-fill free-meter" id="meter-free"></div></div>
+              <span id="mem-free" class="stat-value">0 B</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label cached-label">Cached:</span>
+              <div class="meter"><div class="meter-fill cached-meter" id="meter-cached"></div></div>
+              <span id="mem-cached" class="stat-value">0 B</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label available-label">Avail:</span>
+              <div class="meter"><div class="meter-fill available-meter" id="meter-avail"></div></div>
+              <span id="mem-avail" class="stat-value">0 B</span>
+            </div>
+            <div class="stat-row swap-row">
+              <span class="stat-label" style="color:#b07070">Swap:</span>
+              <div class="meter"><div class="meter-fill swap-meter" id="meter-swap"></div></div>
+              <span id="mem-swap" class="stat-value">0 B</span>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="disk-header">
+            <span class="stat-label" style="color:var(--title)">DISKS</span>
+          </div>
+          <div id="disk-list" class="disk-section"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Network Box -->
+    <div id="net-box" class="box">
+      <div class="box-title"><span class="key">3</span>NET</div>
+      <div class="box-content net-content">
+        <div class="net-section">
+          <div class="net-label">
+            <span class="dl-arrow">▼</span>
+            <span id="net-dl-speed">0 B/s</span>
+            <span class="net-total dim-text" id="net-dl-total"></span>
+          </div>
+          <canvas id="net-dl-graph"></canvas>
+        </div>
+        <div class="net-divider"></div>
+        <div class="net-section">
+          <div class="net-label">
+            <span class="ul-arrow">▲</span>
+            <span id="net-ul-speed">0 B/s</span>
+            <span class="net-total dim-text" id="net-ul-total"></span>
+          </div>
+          <canvas id="net-ul-graph"></canvas>
+        </div>
+        <div class="net-footer">
+          <span id="net-iface" class="dim-text"></span>
+          <span id="net-ip" class="dim-text"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Process Box -->
+    <div id="proc-box" class="box">
+      <div class="box-title"><span class="key">4</span>PROC</div>
+      <div class="proc-header">
+        <div class="proc-filter-area">
+          <input type="text" id="proc-filter" placeholder="Filter..." spellcheck="false">
+        </div>
+        <div class="proc-sort-controls">
+          <button class="sort-btn active" data-sort="cpu">cpu%</button>
+          <button class="sort-btn" data-sort="mem">mem%</button>
+          <button class="sort-btn" data-sort="pid">pid</button>
+          <button class="sort-btn" data-sort="name">name</button>
+        </div>
+      </div>
+      <div class="proc-columns">
+        <span class="col-pid">PID</span>
+        <span class="col-name">Program</span>
+        <span class="col-threads">Thr</span>
+        <span class="col-user">User</span>
+        <span class="col-mem">Mem%</span>
+        <span class="col-cpu">Cpu%</span>
+      </div>
+      <div id="proc-list" class="proc-table"></div>
+    </div>
+  </div>
+
+  <script src="modules/theme.js"></script>
+  <script src="modules/utils.js"></script>
+  <script src="modules/graph.js"></script>
+  <script src="modules/meter.js"></script>
+  <script src="modules/connection.js"></script>
+  <script src="modules/cpu-box.js"></script>
+  <script src="modules/mem-box.js"></script>
+  <script src="modules/net-box.js"></script>
+  <script src="modules/proc-box.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
